@@ -1,4 +1,4 @@
-.PHONY: test lint-shell fixtures metrics schema alerts verify
+.PHONY: test lint-shell fixtures metrics schema alerts compare verify
 
 test:
 	python3 -m unittest -v
@@ -40,7 +40,11 @@ schema:
 alerts:
 	@set -eu; file=observability/rollout-alerts.yaml; test -s "$$file"; for alert in RolloutRecoveryCritical RolloutControllerConvergenceBreached RolloutUnavailableBudgetBreached RolloutReadinessBudgetBreached; do grep -Fx "      - alert: $$alert" "$$file" >/dev/null; done; for expression in 'rollout_severity_info{severity="critical"} == 1' 'rollout_generation_lag_guard_passed == 0' 'rollout_unavailable_guard_passed == 0' 'rollout_ready_guard_passed == 0'; do grep -F "expr: $$expression" "$$file" >/dev/null; done; echo "alert rules contract -> valid"
 
-verify: lint-shell fixtures metrics schema alerts test
+compare:
+	@set -eu; temp_dir=$$(mktemp -d); trap 'rm -rf "$$temp_dir"' EXIT; code=0; python3 rollout_status.py --json < fixtures/stalled-replica-failure.json >"$$temp_dir/before.json" || code=$$?; test "$$code" -eq 2; code=0; python3 rollout_status.py --json --expect-image web nginx:1.28-alpine --expect-revision 7 < fixtures/rollback-verified.json >"$$temp_dir/after.json" || code=$$?; test "$$code" -eq 0; python3 compare_rollout_evidence.py "$$temp_dir/before.json" "$$temp_dir/after.json" | grep -F '"recovered": true' >/dev/null; echo "evidence comparison contract -> valid"
+
+verify: lint-shell fixtures metrics schema alerts compare test
+
 
 
 

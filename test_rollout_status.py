@@ -11,6 +11,7 @@ import unittest
 
 CHECKER = Path(__file__).with_name("rollout_status.py")
 WRAPPER = Path(__file__).with_name("verify_rollout.sh")
+COMPARATOR = Path(__file__).with_name("compare_rollout_evidence.py")
 
 
 class RolloutStatusCLI(unittest.TestCase):
@@ -627,6 +628,38 @@ class RolloutStatusCLI(unittest.TestCase):
         ):
             self.assertIn(f"        expr: {expression}", content)
 
+    def test_evidence_comparison_contract(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            before = Path(temp_dir) / "before.json"
+            after = Path(temp_dir) / "after.json"
+            before_result = self.run_checker(
+                (Path(__file__).with_name("fixtures") / "stalled-replica-failure.json").read_text(), "--json"
+            )
+            after_result = self.run_checker(
+                (Path(__file__).with_name("fixtures") / "rollback-verified.json").read_text(),
+                "--json", "--expect-image", "web", "nginx:1.28-alpine", "--expect-revision", "7",
+            )
+            before.write_text(before_result.stdout)
+            after.write_text(after_result.stdout)
+            result = subprocess.run(
+                [sys.executable, str(COMPARATOR), str(before), str(after)],
+                text=True, capture_output=True, timeout=5,
+            )
+            comparison = json.loads(result.stdout)
+            self.assertEqual(result.returncode, 0, result)
+            self.assertTrue(comparison["snapshot_changed"])
+            self.assertEqual(comparison["state_transition"], {"from": "stalled", "to": "complete"})
+            self.assertEqual(comparison["severity_transition"], {"from": "critical", "to": "info"})
+            self.assertTrue(comparison["recovered"])
+
+            before.write_text("{}")
+            invalid = subprocess.run(
+                [sys.executable, str(COMPARATOR), str(before), str(after)],
+                text=True, capture_output=True, timeout=5,
+            )
+            self.assertEqual(invalid.returncode, 2, invalid)
+            self.assertIn("invalid rollout report", invalid.stderr)
+
     def test_metrics_contract(self):
         snapshot = {
             "kind": "Deployment",
@@ -788,6 +821,7 @@ class RolloutStatusCLI(unittest.TestCase):
         report = json.loads(result.stdout)
         self.assertEqual(report["state"], "complete")
         self.assertEqual(report["details"]["ready_ratio"], 1.0)
+
 
 
 
