@@ -5,6 +5,7 @@ import sys
 
 
 REQUIRED_KEYS = {
+    "schema_version",
     "before_snapshot_sha256",
     "after_snapshot_sha256",
     "snapshot_changed",
@@ -25,6 +26,8 @@ def validate(comparison):
     missing = REQUIRED_KEYS - comparison.keys()
     if missing:
         raise ValueError(f"comparison is missing keys: {', '.join(sorted(missing))}")
+    if comparison["schema_version"] != 1:
+        raise ValueError("unsupported comparison schema_version")
     for field in ("before_snapshot_sha256", "after_snapshot_sha256"):
         value = comparison[field]
         if not isinstance(value, str) or len(value) != 64 or any(

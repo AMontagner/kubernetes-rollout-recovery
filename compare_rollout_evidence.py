@@ -28,6 +28,7 @@ def compare(before, after):
     before_breaches = set(before_details["policy_breaches"])
     after_breaches = set(after_details["policy_breaches"])
     return {
+        "schema_version": 1,
         "before_snapshot_sha256": before_details["snapshot_sha256"],
         "after_snapshot_sha256": after_details["snapshot_sha256"],
         "snapshot_changed": before_details["snapshot_sha256"] != after_details["snapshot_sha256"],

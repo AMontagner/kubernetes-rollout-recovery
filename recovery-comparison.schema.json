@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Rollout recovery comparison",
+  "description": "Versioned before-and-after evidence summary produced by compare_rollout_evidence.py.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "before_snapshot_sha256",
+    "after_snapshot_sha256",
+    "snapshot_changed",
+    "state_transition",
+    "severity_transition",
+    "ready_ratio_delta",
+    "generation_lag_delta",
+    "policy_breaches_cleared",
+    "policy_breaches_added",
+    "recovered"
+  ],
+  "properties": {
+    "schema_version": {"const": 1},
+    "before_snapshot_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "after_snapshot_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "snapshot_changed": {"type": "boolean"},
+    "state_transition": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["from", "to"],
+      "properties": {"from": {"type": "string"}, "to": {"type": "string"}}
+    },
+    "severity_transition": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["from", "to"],
+      "properties": {"from": {"type": "string"}, "to": {"type": "string"}}
+    },
+    "ready_ratio_delta": {"type": "number"},
+    "generation_lag_delta": {"type": "number"},
+    "policy_breaches_cleared": {"type": "array", "items": {"type": "string"}},
+    "policy_breaches_added": {"type": "array", "items": {"type": "string"}},
+    "recovered": {"type": "boolean"}
+  }
+}

@@ -648,6 +648,7 @@ class RolloutStatusCLI(unittest.TestCase):
             )
             comparison = json.loads(result.stdout)
             self.assertEqual(result.returncode, 0, result)
+            self.assertEqual(comparison["schema_version"], 1)
             self.assertTrue(comparison["snapshot_changed"])
             self.assertEqual(comparison["state_transition"], {"from": "stalled", "to": "complete"})
             self.assertEqual(comparison["severity_transition"], {"from": "critical", "to": "info"})
@@ -679,6 +680,13 @@ class RolloutStatusCLI(unittest.TestCase):
             )
             self.assertEqual(invalid.returncode, 2, invalid)
             self.assertIn("invalid rollout report", invalid.stderr)
+
+    def test_recovery_comparison_schema_contract(self):
+        schema = json.loads(Path(__file__).with_name("recovery-comparison.schema.json").read_text())
+        self.assertEqual(schema["$schema"], "https://json-schema.org/draft/2020-12/schema")
+        self.assertEqual(schema["properties"]["schema_version"], {"const": 1})
+        self.assertTrue(set(schema["required"]) >= {"before_snapshot_sha256", "after_snapshot_sha256", "recovered"})
+        self.assertTrue(schema["additionalProperties"] is False)
 
     def test_workflow_publishes_recovery_evidence(self):
         workflow = Path(__file__).with_name(".github") / "workflows" / "test.yml"
