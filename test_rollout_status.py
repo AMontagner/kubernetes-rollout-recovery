@@ -531,6 +531,8 @@ class RolloutStatusCLI(unittest.TestCase):
                 self.assertEqual(report["details"]["observed_generation"], status.get("observedGeneration", 0))
                 self.assertEqual(report["details"]["generation_lag"], 2 - status.get("observedGeneration", 0))
                 self.assertEqual(report["details"]["unavailable_replicas"], status.get("unavailableReplicas", 0))
+                expected_ready = status.get("readyReplicas", status.get("availableReplicas", 0))
+                self.assertEqual(report["details"]["ready_ratio"], min(expected_ready / 1, 1.0))
                 verification = report["details"]["verification"]
                 self.assertEqual(verification["generation_converged"], status.get("observedGeneration", 0) == 2)
                 self.assertEqual(verification["replica_counts_converged"], all(status.get(field, 0) == 1 for field in ("updatedReplicas", "replicas", "availableReplicas")))
@@ -641,6 +643,7 @@ class RolloutStatusCLI(unittest.TestCase):
         self.assertIn("rollout_desired_replicas 2", result.stdout)
         self.assertIn("rollout_available_replicas 2", result.stdout)
         self.assertIn("rollout_ready_replicas 1", result.stdout)
+        self.assertIn("rollout_ready_ratio 0.5", result.stdout)
         self.assertIn("rollout_ready_gap 1", result.stdout)
         self.assertIn("rollout_ready_guard_passed -1", result.stdout)
         self.assertIn("rollout_generation_lag_guard_passed -1", result.stdout)
@@ -773,7 +776,10 @@ class RolloutStatusCLI(unittest.TestCase):
         }
         result = self.run_checker(json.dumps(snapshot), "--json")
         self.assertEqual(result.returncode, 0, result)
-        self.assertEqual(json.loads(result.stdout)["state"], "complete")
+        report = json.loads(result.stdout)
+        self.assertEqual(report["state"], "complete")
+        self.assertEqual(report["details"]["ready_ratio"], 1.0)
+
 
 
 

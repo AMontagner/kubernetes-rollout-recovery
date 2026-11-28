@@ -173,15 +173,18 @@ def metrics_report(
     observed = status.get("observedGeneration", 0)
     ready = status.get("readyReplicas", status.get("availableReplicas", 0))
     unavailable = status.get("unavailableReplicas", 0)
+    desired = deployment["spec"].get("replicas", 1)
+    ready_ratio = 1.0 if desired == 0 else min(ready / desired, 1.0)
     generation_lag = generation - observed
     summary = condition_summary(status.get("conditions", []))
     values = {
         "rollout_report_schema_version": REPORT_SCHEMA_VERSION,
         "rollout_state_code": code,
         "rollout_generation_lag": generation_lag,
-        "rollout_desired_replicas": deployment["spec"].get("replicas", 1),
+        "rollout_desired_replicas": desired,
         "rollout_available_replicas": status.get("availableReplicas", 0),
         "rollout_ready_replicas": ready,
+        "rollout_ready_ratio": ready_ratio,
         "rollout_ready_gap": max(
             deployment["spec"].get("replicas", 1)
             - ready,
@@ -218,6 +221,7 @@ def metrics_report(
         "rollout_desired_replicas": "Desired Deployment replica count.",
         "rollout_available_replicas": "Deployment replicas available for service.",
         "rollout_ready_replicas": "Deployment replicas currently reporting Ready.",
+        "rollout_ready_ratio": "Ready replicas divided by desired replicas, capped at 1.0; scale-to-zero is 1.0.",
         "rollout_ready_gap": "Desired replicas minus Ready replicas, clamped at zero.",
         "rollout_min_ready_replicas": "Configured minimum Ready replica policy, or -1 when unset.",
         "rollout_ready_guard_passed": "Minimum Ready replica guard result: 1 pass, 0 fail, -1 unset.",
@@ -326,6 +330,10 @@ def main():
             "generation_lag": deployment["metadata"]["generation"] - status.get("observedGeneration", 0),
             "available_replicas": status.get("availableReplicas", 0),
             "ready_replicas": status.get("readyReplicas", status.get("availableReplicas", 0)),
+            "ready_ratio": 1.0 if desired == 0 else min(
+                status.get("readyReplicas", status.get("availableReplicas", 0)) / desired,
+                1.0,
+            ),
             "ready_gap": max(
                 desired - status.get("readyReplicas", status.get("availableReplicas", 0)),
                 0,
@@ -383,6 +391,7 @@ def main():
 
 if __name__ == "__main__":
     sys.exit(main())
+
 
 
 

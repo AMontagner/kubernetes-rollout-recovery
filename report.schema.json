@@ -14,7 +14,7 @@
     "recommended_action": {"type": "string"},
     "details": {
       "type": "object",
-      "required": ["desired_replicas", "deployment_generation", "observed_generation", "generation_lag", "available_replicas", "ready_replicas", "ready_gap", "policy", "updated_replicas", "unavailable_replicas", "deployment_revision", "container_images", "snapshot_sha256", "condition_summary", "verification", "conditions"],
+      "required": ["desired_replicas", "deployment_generation", "observed_generation", "generation_lag", "available_replicas", "ready_replicas", "ready_ratio", "ready_gap", "policy", "updated_replicas", "unavailable_replicas", "deployment_revision", "container_images", "snapshot_sha256", "condition_summary", "verification", "conditions"],
       "properties": {
         "snapshot_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
         "policy": {"type": "object", "required": ["min_ready_replicas", "max_generation_lag", "max_unavailable_replicas"]},
@@ -26,4 +26,5 @@
   },
   "additionalProperties": true
 }
+
 
