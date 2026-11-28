@@ -261,6 +261,7 @@ def main():
     ready_guard_passed = None
     generation_lag_guard_passed = None
     unavailable_guard_passed = None
+    policy_breaches = []
     try:
         deployment = json.load(sys.stdin)
         code, message = classify(deployment)
@@ -272,12 +273,15 @@ def main():
                 raise ValueError("--max-generation-lag must be nonnegative")
             generation_lag_guard_passed = generation_lag <= args.max_generation_lag
             if code in (0, 1) and generation_lag > args.max_generation_lag:
+                policy_breaches.append("max_generation_lag")
                 code = 6
                 message = f"generation lag {generation_lag}, expected at most {args.max_generation_lag}"
         if args.expect_generation is not None and deployment["metadata"]["generation"] != args.expect_generation:
+            policy_breaches.append("expected_generation")
             code = 1
             message = f"snapshot generation {deployment["metadata"]["generation"]}, expected {args.expect_generation}"
         if args.expect_observed_generation is not None and status.get("observedGeneration", 0) != args.expect_observed_generation:
+            policy_breaches.append("expected_observed_generation")
             code = 6
             message = f"observed generation {status.get('observedGeneration', 0)}, expected {args.expect_observed_generation}"
         if code == 0 and args.expect_image:
@@ -288,12 +292,14 @@ def main():
                 None,
             )
             if actual != expected:
+                policy_breaches.append("expected_image")
                 code = 4
                 message = (
                     f"container {name} is missing" if actual is None
                     else f"container {name} uses {actual}, expected {expected}"
                 )
         if code == 0 and args.expect_revision is not None and revision != args.expect_revision:
+            policy_breaches.append("expected_revision")
             code = 5
             message = f"deployment revision {revision}, expected {args.expect_revision}"
         if args.min_ready_replicas is not None:
@@ -302,6 +308,7 @@ def main():
             ready = status.get("readyReplicas", status.get("availableReplicas", 0))
             ready_guard_passed = ready >= args.min_ready_replicas
             if code == 0 and ready < args.min_ready_replicas:
+                policy_breaches.append("min_ready_replicas")
                 code = 1
                 message = f"ready replicas {ready}, expected at least {args.min_ready_replicas}"
         if args.max_unavailable_replicas is not None:
@@ -310,6 +317,7 @@ def main():
             unavailable = status.get("unavailableReplicas", 0)
             unavailable_guard_passed = unavailable <= args.max_unavailable_replicas
             if code in (0, 1) and unavailable > args.max_unavailable_replicas:
+                policy_breaches.append("max_unavailable_replicas")
                 code = 1
                 message = f"unavailable replicas {unavailable}, expected at most {args.max_unavailable_replicas}"
     except (ValueError, KeyError, TypeError, AttributeError) as error:
@@ -343,6 +351,7 @@ def main():
                 "max_generation_lag": args.max_generation_lag,
                 "max_unavailable_replicas": args.max_unavailable_replicas,
             },
+            "policy_breaches": policy_breaches,
             "updated_replicas": status.get("updatedReplicas", 0),
             "unavailable_replicas": status.get("unavailableReplicas", 0),
             "deployment_revision": revision,
@@ -391,6 +400,7 @@ def main():
 
 if __name__ == "__main__":
     sys.exit(main())
+
 
 
 

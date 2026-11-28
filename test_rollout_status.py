@@ -385,6 +385,10 @@ class RolloutStatusCLI(unittest.TestCase):
                 self.assertIn(detail, report["message"])
                 self.assertEqual(report["details"]["verification"]["unavailable_guard_passed"], passed)
                 self.assertEqual(report["details"]["policy"]["max_unavailable_replicas"], maximum)
+                self.assertEqual(
+                    report["details"]["policy_breaches"],
+                    [] if passed else ["max_unavailable_replicas"],
+                )
 
         result = self.run_checker(json.dumps(snapshot), "--max-unavailable-replicas", "-1", "--json")
         self.assertEqual(result.returncode, 3, result)
@@ -556,6 +560,7 @@ class RolloutStatusCLI(unittest.TestCase):
                     "max_generation_lag": None,
                     "max_unavailable_replicas": None,
                 })
+                self.assertEqual(report["details"]["policy_breaches"], [])
                 self.assertEqual(report["details"]["container_images"], {})
                 fingerprint = report["details"]["snapshot_sha256"]
                 self.assertEqual(len(fingerprint), 64)
@@ -586,6 +591,10 @@ class RolloutStatusCLI(unittest.TestCase):
                 report = json.loads(result.stdout)
                 self.assertEqual(result.returncode, code, result)
                 self.assertEqual(report["severity"], severity)
+                if code == 4:
+                    self.assertEqual(report["details"]["policy_breaches"], ["expected_image"])
+                if code == 5:
+                    self.assertEqual(report["details"]["policy_breaches"], ["expected_revision"])
 
     def test_report_schema_contract(self):
         schema = json.loads(Path(__file__).with_name("report.schema.json").read_text())
@@ -779,6 +788,7 @@ class RolloutStatusCLI(unittest.TestCase):
         report = json.loads(result.stdout)
         self.assertEqual(report["state"], "complete")
         self.assertEqual(report["details"]["ready_ratio"], 1.0)
+
 
 
 
