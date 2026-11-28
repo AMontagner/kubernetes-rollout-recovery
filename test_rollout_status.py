@@ -660,6 +660,14 @@ class RolloutStatusCLI(unittest.TestCase):
             self.assertEqual(invalid.returncode, 2, invalid)
             self.assertIn("invalid rollout report", invalid.stderr)
 
+    def test_workflow_publishes_recovery_evidence(self):
+        workflow = Path(__file__).with_name(".github") / "workflows" / "test.yml"
+        content = workflow.read_text()
+        self.assertIn("python3 compare_rollout_evidence.py", content)
+        self.assertIn("GITHUB_STEP_SUMMARY", content)
+        self.assertIn("actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02", content)
+        self.assertIn("name: rollout-evidence-comparison", content)
+
     def test_metrics_contract(self):
         snapshot = {
             "kind": "Deployment",
