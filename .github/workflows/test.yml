@@ -32,6 +32,7 @@ jobs:
           python3 rollout_status.py --json --expect-image web nginx:1.28-alpine --expect-revision 7 < fixtures/rollback-verified.json > ci-artifacts/after.json || code=$?
           test "$code" -eq 0
           python3 compare_rollout_evidence.py ci-artifacts/before.json ci-artifacts/after.json | tee ci-artifacts/recovery-comparison.json
+          python3 validate_recovery_comparison.py ci-artifacts/recovery-comparison.json
           {
             echo '### Offline recovery comparison'
             echo '```json'

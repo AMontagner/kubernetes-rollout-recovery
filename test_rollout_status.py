@@ -12,6 +12,7 @@ import unittest
 CHECKER = Path(__file__).with_name("rollout_status.py")
 WRAPPER = Path(__file__).with_name("verify_rollout.sh")
 COMPARATOR = Path(__file__).with_name("compare_rollout_evidence.py")
+COMPARISON_VALIDATOR = Path(__file__).with_name("validate_recovery_comparison.py")
 
 
 class RolloutStatusCLI(unittest.TestCase):
@@ -652,6 +653,25 @@ class RolloutStatusCLI(unittest.TestCase):
             self.assertEqual(comparison["severity_transition"], {"from": "critical", "to": "info"})
             self.assertTrue(comparison["recovered"])
 
+            comparison_path = Path(temp_dir) / "comparison.json"
+            comparison_path.write_text(json.dumps(comparison))
+            valid = subprocess.run(
+                [sys.executable, str(COMPARISON_VALIDATOR), str(comparison_path)],
+                text=True, capture_output=True, timeout=5,
+            )
+            self.assertEqual(valid.returncode, 0, valid)
+            self.assertIn("recovery comparison contract -> valid", valid.stdout)
+
+            comparison["snapshot_changed"] = False
+            invalid_contract = Path(temp_dir) / "invalid-comparison.json"
+            invalid_contract.write_text(json.dumps(comparison))
+            invalid = subprocess.run(
+                [sys.executable, str(COMPARISON_VALIDATOR), str(invalid_contract)],
+                text=True, capture_output=True, timeout=5,
+            )
+            self.assertEqual(invalid.returncode, 2, invalid)
+            self.assertIn("snapshot_changed", invalid.stderr)
+
             before.write_text("{}")
             invalid = subprocess.run(
                 [sys.executable, str(COMPARATOR), str(before), str(after)],
@@ -664,6 +684,7 @@ class RolloutStatusCLI(unittest.TestCase):
         workflow = Path(__file__).with_name(".github") / "workflows" / "test.yml"
         content = workflow.read_text()
         self.assertIn("python3 compare_rollout_evidence.py", content)
+        self.assertIn("python3 validate_recovery_comparison.py", content)
         self.assertIn("GITHUB_STEP_SUMMARY", content)
         self.assertIn("actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02", content)
         self.assertIn("name: rollout-evidence-comparison", content)
