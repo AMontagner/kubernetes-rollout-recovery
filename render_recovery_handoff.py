@@ -15,8 +15,26 @@ def bullet_list(values):
     return ", ".join(values) if values else "none"
 
 
+def validate_source_reports(before, after, comparison):
+    for label, report in (("before", before), ("after", after)):
+        if not isinstance(report, dict) or report.get("schema_version") != 1:
+            raise ValueError(f"{label} report has an unsupported schema")
+        details = report.get("details")
+        if not isinstance(details, dict) or not isinstance(details.get("snapshot_sha256"), str):
+            raise ValueError(f"{label} report is missing details.snapshot_sha256")
+    if comparison["before_snapshot_sha256"] != before["details"]["snapshot_sha256"]:
+        raise ValueError("before snapshot fingerprint does not match the comparison")
+    if comparison["after_snapshot_sha256"] != after["details"]["snapshot_sha256"]:
+        raise ValueError("after snapshot fingerprint does not match the comparison")
+    if comparison["state_transition"] != {"from": before.get("state"), "to": after.get("state")}:
+        raise ValueError("state transition does not match the source reports")
+    if comparison["severity_transition"] != {"from": before.get("severity"), "to": after.get("severity")}:
+        raise ValueError("severity transition does not match the source reports")
+
+
 def render(before, after, comparison, before_name="before.json", after_name="after.json"):
     validate(comparison)
+    validate_source_reports(before, after, comparison)
     state = comparison["state_transition"]
     severity = comparison["severity_transition"]
     result = "recovered" if comparison["recovered"] else "recovery requires follow-up"

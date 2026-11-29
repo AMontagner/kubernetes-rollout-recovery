@@ -677,6 +677,17 @@ class RolloutStatusCLI(unittest.TestCase):
             self.assertIn("**Recommended action:** no action required; rollout is complete", handoff)
             self.assertIn("**Controller message:** rollout complete", handoff)
 
+            tampered_after = Path(temp_dir) / "tampered-after.json"
+            tampered = json.loads(after.read_text())
+            tampered["details"]["snapshot_sha256"] = "0" * 64
+            tampered_after.write_text(json.dumps(tampered))
+            rejected = subprocess.run(
+                [sys.executable, str(HANDOFF_RENDERER), str(before), str(tampered_after), str(comparison_path), str(handoff_path)],
+                text=True, capture_output=True, timeout=5,
+            )
+            self.assertEqual(rejected.returncode, 2, rejected)
+            self.assertIn("after snapshot fingerprint", rejected.stderr)
+
             comparison["snapshot_changed"] = False
             invalid_contract = Path(temp_dir) / "invalid-comparison.json"
             invalid_contract.write_text(json.dumps(comparison))
