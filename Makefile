@@ -1,4 +1,4 @@
-.PHONY: test lint-shell fixtures metrics schema alerts comparison-schema compare verify
+.PHONY: test lint-shell fixtures metrics schema alerts comparison-schema compare handoff verify
 
 test:
 	python3 -m unittest -v
@@ -46,7 +46,10 @@ comparison-schema:
 compare:
 	@set -eu; temp_dir=$$(mktemp -d); trap 'rm -rf "$$temp_dir"' EXIT; code=0; python3 rollout_status.py --json < fixtures/stalled-replica-failure.json >"$$temp_dir/before.json" || code=$$?; test "$$code" -eq 2; code=0; python3 rollout_status.py --json --expect-image web nginx:1.28-alpine --expect-revision 7 < fixtures/rollback-verified.json >"$$temp_dir/after.json" || code=$$?; test "$$code" -eq 0; python3 compare_rollout_evidence.py "$$temp_dir/before.json" "$$temp_dir/after.json" >"$$temp_dir/comparison.json"; python3 validate_recovery_comparison.py "$$temp_dir/comparison.json"; grep -F '"recovered": true' "$$temp_dir/comparison.json" >/dev/null
 
-verify: lint-shell fixtures metrics schema alerts comparison-schema compare test
+handoff:
+	@set -eu; temp_dir=$$(mktemp -d); trap 'rm -rf "$$temp_dir"' EXIT; code=0; python3 rollout_status.py --json < fixtures/stalled-replica-failure.json >"$$temp_dir/before.json" || code=$$?; test "$$code" -eq 2; code=0; python3 rollout_status.py --json --expect-image web nginx:1.28-alpine --expect-revision 7 < fixtures/rollback-verified.json >"$$temp_dir/after.json" || code=$$?; test "$$code" -eq 0; python3 compare_rollout_evidence.py "$$temp_dir/before.json" "$$temp_dir/after.json" >"$$temp_dir/comparison.json"; python3 render_recovery_handoff.py "$$temp_dir/before.json" "$$temp_dir/after.json" "$$temp_dir/comparison.json" "$$temp_dir/handoff.md"; grep -Fx '**Result:** recovered' "$$temp_dir/handoff.md" >/dev/null; echo "recovery handoff contract -> valid"
+
+verify: lint-shell fixtures metrics schema alerts comparison-schema compare handoff test
 
 
 

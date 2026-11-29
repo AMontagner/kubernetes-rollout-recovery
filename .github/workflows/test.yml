@@ -33,11 +33,13 @@ jobs:
           test "$code" -eq 0
           python3 compare_rollout_evidence.py ci-artifacts/before.json ci-artifacts/after.json | tee ci-artifacts/recovery-comparison.json
           python3 validate_recovery_comparison.py ci-artifacts/recovery-comparison.json
+          python3 render_recovery_handoff.py ci-artifacts/before.json ci-artifacts/after.json ci-artifacts/recovery-comparison.json ci-artifacts/recovery-handoff.md
           {
             echo '### Offline recovery comparison'
             echo '```json'
             cat ci-artifacts/recovery-comparison.json
             echo '```'
+            cat ci-artifacts/recovery-handoff.md
           } >> "$GITHUB_STEP_SUMMARY"
       - name: Upload recovery evidence
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

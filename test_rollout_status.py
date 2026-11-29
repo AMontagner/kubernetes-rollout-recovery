@@ -13,6 +13,7 @@ CHECKER = Path(__file__).with_name("rollout_status.py")
 WRAPPER = Path(__file__).with_name("verify_rollout.sh")
 COMPARATOR = Path(__file__).with_name("compare_rollout_evidence.py")
 COMPARISON_VALIDATOR = Path(__file__).with_name("validate_recovery_comparison.py")
+HANDOFF_RENDERER = Path(__file__).with_name("render_recovery_handoff.py")
 
 
 class RolloutStatusCLI(unittest.TestCase):
@@ -663,6 +664,17 @@ class RolloutStatusCLI(unittest.TestCase):
             self.assertEqual(valid.returncode, 0, valid)
             self.assertIn("recovery comparison contract -> valid", valid.stdout)
 
+            handoff_path = Path(temp_dir) / "handoff.md"
+            rendered = subprocess.run(
+                [sys.executable, str(HANDOFF_RENDERER), str(before), str(after), str(comparison_path), str(handoff_path)],
+                text=True, capture_output=True, timeout=5,
+            )
+            self.assertEqual(rendered.returncode, 0, rendered)
+            handoff = handoff_path.read_text()
+            self.assertIn("# Rollout recovery handoff", handoff)
+            self.assertIn("**Result:** recovered", handoff)
+            self.assertIn("**State:** `stalled` → `complete`", handoff)
+
             comparison["snapshot_changed"] = False
             invalid_contract = Path(temp_dir) / "invalid-comparison.json"
             invalid_contract.write_text(json.dumps(comparison))
@@ -693,6 +705,7 @@ class RolloutStatusCLI(unittest.TestCase):
         content = workflow.read_text()
         self.assertIn("python3 compare_rollout_evidence.py", content)
         self.assertIn("python3 validate_recovery_comparison.py", content)
+        self.assertIn("python3 render_recovery_handoff.py", content)
         self.assertIn("GITHUB_STEP_SUMMARY", content)
         self.assertIn("actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02", content)
         self.assertIn("name: rollout-evidence-comparison", content)
