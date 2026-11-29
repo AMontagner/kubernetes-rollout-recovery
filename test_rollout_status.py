@@ -674,6 +674,8 @@ class RolloutStatusCLI(unittest.TestCase):
             self.assertIn("# Rollout recovery handoff", handoff)
             self.assertIn("**Result:** recovered", handoff)
             self.assertIn("**State:** `stalled` → `complete`", handoff)
+            self.assertIn("**Recommended action:** no action required; rollout is complete", handoff)
+            self.assertIn("**Controller message:** rollout complete", handoff)
 
             comparison["snapshot_changed"] = False
             invalid_contract = Path(temp_dir) / "invalid-comparison.json"

@@ -20,6 +20,8 @@ def render(before, after, comparison, before_name="before.json", after_name="aft
     state = comparison["state_transition"]
     severity = comparison["severity_transition"]
     result = "recovered" if comparison["recovered"] else "recovery requires follow-up"
+    recommended_action = after.get("recommended_action", "review the after snapshot")
+    controller_message = after.get("message", "no controller message recorded")
     return "\n".join(
         [
             "# Rollout recovery handoff",
@@ -27,6 +29,8 @@ def render(before, after, comparison, before_name="before.json", after_name="aft
             f"**Result:** {result}",
             f"**State:** `{state['from']}` → `{state['to']}`",
             f"**Severity:** `{severity['from']}` → `{severity['to']}`",
+            f"**Recommended action:** {recommended_action}",
+            f"**Controller message:** {controller_message}",
             "",
             "## Evidence",
             "",
